@@ -117,14 +117,14 @@ async function setFixture(f, teacherId) {
   router.render();
 }
 
-/** The three best choices for a fixture, as buttons: name, step, classes that day, fixtures this week. */
+/** The three best choices for a fixture, as buttons: name and classes that day (fixtures this week are not shown). */
 function bestChoices(f) {
   const best = (f.choices || []).slice(0, 3);
   if (!best.length) return h('div', { class: 'muted', style: 'font-size:12px' }, 'Nobody free in this period by the rules.');
   return h('div', { class: 'best-choices' }, h('span', { class: 'muted', style: 'font-size:12px' }, 'Best: '),
     best.map((c, i) => h('button', {
       class: 'link' + (c.teacher_id === f.substitute_teacher_id ? ' chosen' : ''),
-      title: `${STEP_TEXT[c.step]} · ${plural(c.load, 'class', 'classes')} that day · ${plural(c.week_fixtures, 'fixture')} this week`,
+      title: `${STEP_TEXT[c.step]} · ${plural(c.load, 'class', 'classes')} that day`,
       'aria-label': `Give P${f.period_no} ${f.class_name} ${f.section_name} to ${c.name}`,
       onclick: async () => {
         try {
@@ -133,7 +133,7 @@ function bestChoices(f) {
           toast(describeDbError(e, 'fixtures'), 'err');
         }
       },
-    }, `${i + 1}. ${c.name} (${c.load}/${c.week_fixtures})`)));
+    }, `${i + 1}. ${c.name} (${c.load})`)));
 }
 
 /**
@@ -151,7 +151,7 @@ function substituteSelect(f, day) {
       const r = rank.get(t.id);
       const load = r ? r.c.load : t.busy.length - (current ? 1 : 0);
       const label = `${t.name} — ${plural(load, 'class', 'classes')}`
-        + (r ? `, ${plural(r.c.week_fixtures, 'fixture')} this week · ${STEP_TEXT[r.c.step]}` : !free ? ' (busy)' : ' (not by the rules)');
+        + (r ? ` · ${STEP_TEXT[r.c.step]}` : !free ? ' (busy)' : ' (not by the rules)');
       return { t, free, order: r ? r.i : 1000, label };
     })
     .sort((a, b) => (b.free - a.free) || (a.order - b.order) || a.t.name.localeCompare(b.t.name));
@@ -294,11 +294,5 @@ export async function fixturesView(main) {
             f.attendance_taken && h('span', { class: 'pill', style: 'margin-left:4px' }, 'attendance taken')))))))
       : h('p', { class: 'muted' }, 'No fixtures on this day.'),
 
-    day.week && h('h3', { class: 'sec' }, icon('calendar'), `Fixtures this week (${prettyDate(day.week.from)} – ${prettyDate(day.week.to)})`),
-    day.week && (day.week.teachers.length
-      ? h('div', { class: 'scroll' }, h('table', {},
-        h('thead', {}, h('tr', {}, ['Teacher', 'Fixtures this week'].map((x) => h('th', {}, x)))),
-        h('tbody', {}, day.week.teachers.map((w) => h('tr', {}, h('td', {}, w.name), h('td', {}, String(w.fixtures)))))))
-      : h('p', { class: 'muted' }, 'No fixtures this week yet.')),
-    h('p', { class: 'help' }, 'Best choices show (classes that day / fixtures this week). Fixtures are shared out so the same teachers are not chosen again and again.'));
+    h('p', { class: 'help' }, 'Best choices show (classes that day). Fixtures are shared out so the same teachers are not chosen again and again.'));
 }
