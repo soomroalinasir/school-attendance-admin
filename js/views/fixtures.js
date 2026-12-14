@@ -143,8 +143,9 @@ function bestChoices(f) {
  */
 function substituteSelect(f, day) {
   const rank = new Map((f.choices || []).map((c, i) => [c.teacher_id, { i, c }]));
+  const notOffered = new Set(f.not_offered || []);
   const options = day.teachers
-    .filter((t) => t.id !== f.absent_teacher_id)
+    .filter((t) => t.id !== f.absent_teacher_id && !notOffered.has(t.id))
     .map((t) => {
       const current = t.id === f.substitute_teacher_id;
       const free = current || freeAt(t, f.period_no, day.leaves);
