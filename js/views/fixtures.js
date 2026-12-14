@@ -119,7 +119,8 @@ async function setFixture(f, teacherId) {
 
 /** The three best choices for a fixture, as buttons: name and classes that day (fixtures this week are not shown). */
 function bestChoices(f) {
-  const best = (f.choices || []).slice(0, 3);
+  const notOffered = new Set(f.not_offered || []);
+  const best = (f.choices || []).filter((c) => !notOffered.has(c.teacher_id)).slice(0, 3);
   if (!best.length) return h('div', { class: 'muted', style: 'font-size:12px' }, 'Nobody free in this period by the rules.');
   return h('div', { class: 'best-choices' }, h('span', { class: 'muted', style: 'font-size:12px' }, 'Best: '),
     best.map((c, i) => h('button', {
@@ -143,9 +144,8 @@ function bestChoices(f) {
  */
 function substituteSelect(f, day) {
   const rank = new Map((f.choices || []).map((c, i) => [c.teacher_id, { i, c }]));
-  const notOffered = new Set(f.not_offered || []);
   const options = day.teachers
-    .filter((t) => t.id !== f.absent_teacher_id && !notOffered.has(t.id))
+    .filter((t) => t.id !== f.absent_teacher_id)
     .map((t) => {
       const current = t.id === f.substitute_teacher_id;
       const free = current || freeAt(t, f.period_no, day.leaves);
