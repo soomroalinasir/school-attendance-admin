@@ -5,8 +5,10 @@
 import { fill, h, icon, title } from '../dom.js';
 import { hhmm, prettyDate, todayYmd, ymdOf } from '../format.js';
 import { confirmBox, promptBox, toast } from '../ui.js';
-import { db, errText, router, ui } from '../data.js';
-import { changedBy, fixturesBySection } from '../fixture_groups.js';
+import { cache, db, errText, router, ui } from '../data.js';
+import { changedBy, fixturesBySection, teacherMessages } from '../fixture_groups.js';
+import { shortDate, smsHref, whatsappHref } from '../parents.js';
+import { SCHOOL_NAME } from '../brand.js';
 import { downloadFixturesReport } from '../pdf.js';
 import { describeDbError, fieldProblem } from '../validation.js';
 
@@ -313,5 +315,29 @@ export async function fixturesView(main) {
           g.fixtures.map(row)))))
       : h('p', { class: 'muted' }, 'No fixtures on this day.'),
 
-    h('p', { class: 'help' }, 'Best choices show (classes that day). Fixtures are shared out so the same teachers are not chosen again and again.'));
+    h('p', { class: 'help' }, 'Best choices show (classes that day). Fixtures are shared out so the same teachers are not chosen again and again.'),
+    tellTeachers(day));
+}
+
+/** One-tap SMS / WhatsApp to each substitute with all their fixtures of the day (sent from the admin's phone). */
+function tellTeachers(day) {
+  const list = teacherMessages(day, SCHOOL_NAME, shortDate(day.date));
+  if (!list.length) return null;
+  const phoneOf = (id) => ((cache.teachers || []).find((t) => t.id === id) || {}).phone;
+  return [h('h3', { class: 'sec' }, icon('message'), `Tell teachers (${list.length})`),
+    h('p', { class: 'help' }, 'Their app shows a “New fixture” notice when it syncs. To tell them at once, tap SMS or WhatsApp: ',
+      'the message opens ready to send from your own phone, with all of that teacher’s fixtures today. Phone numbers are on the Teachers page.'),
+    h('div', { class: 'scroll' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Teacher', 'Fixtures', 'Phone', 'Message'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, list.map((t) => {
+        const phone = phoneOf(t.teacher_id);
+        return h('tr', {},
+          h('td', {}, h('b', {}, t.name)),
+          h('td', {}, t.fixtures.map((f) => `P${f.period_no} ${f.class_name} ${f.section_name}`).join(', ')),
+          h('td', {}, phone || h('span', { class: 'muted' }, 'no phone')),
+          h('td', {}, phone && [
+            h('a', { class: 'msg', href: smsHref(phone, t.text), 'aria-label': `SMS to ${t.name}` }, icon('message', 14), 'SMS'),
+            h('a', { class: 'msg wa', href: whatsappHref(phone, t.text), target: '_blank', rel: 'noopener', 'aria-label': `WhatsApp to ${t.name}` },
+              icon('message', 14), 'WhatsApp')]));
+      }))))];
 }
