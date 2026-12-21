@@ -10,6 +10,7 @@ import { importView } from './views/import.js';
 import { loginsView } from './views/logins.js';
 import { periodTimesView } from './views/period_times.js';
 import { promotionView } from './views/promotion.js';
+import { ptmView } from './views/ptm.js';
 import { reportView } from './views/report.js';
 import { resultsView } from './views/results.js';
 import { settingsView } from './views/settings.js';
@@ -24,7 +25,7 @@ const STARTUP_TABLES = ['academic_years', 'classes', 'sections', 'subjects', 'te
 const VIEWS = {
   fixtures: fixturesView, logins: loginsView, import: importView, timetable: timetableView, settings: settingsView,
   promotion: promotionView, report: reportView, results: resultsView, period_times: periodTimesView,
-  subject_allocation: subjectAllocationView,
+  subject_allocation: subjectAllocationView, ptm: ptmView,
 };
 export const isView = (v) => !!DEFS[v] || SPECIAL_VIEWS.includes(v);
 

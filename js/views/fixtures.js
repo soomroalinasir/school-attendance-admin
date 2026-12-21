@@ -282,6 +282,8 @@ export async function fixturesView(main) {
     h('p', { class: 'help' }, prettyDate(day.date) + '. ',
       'Each period of a teacher on leave goes first to a teacher of that same class, then to a teacher of the same section, then to one of the other section of its group (Secondary ↔ Middle, Early Childhood ↔ Primary; never further). Within each step: the lowest load that day, then the fewest fixtures this week. The teacher must be free then; two classes in a row are fine, three never. ',
       `If nobody is free the class has ${PHYSICAL_ACTIVITY}. You can change any fixture below.`),
+    day.holiday && h('div', { class: 'banner' }, icon('sun'),
+      `Holiday: ${day.holiday}. There are no classes on this day, so no leave or fixtures are needed.`),
     day.classes_without_section > 0 && h('div', { class: 'banner' }, icon('alert'),
       h('span', {}, `${plural(day.classes_without_section, 'class has', 'classes have')} no school section yet, so any teacher can cover them.`),
       h('button', { class: 'link', onclick: () => router.go('classes') }, 'Set it under Classes →')),

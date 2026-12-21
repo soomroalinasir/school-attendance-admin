@@ -6,6 +6,7 @@ import { kpi, toast } from '../ui.js';
 import { db, errText, router, ui } from '../data.js';
 import { downloadDailyReport } from '../pdf.js';
 import { SCHOOL_NAME } from '../brand.js';
+import { absenceMessage, smsHref, whatsappHref } from '../parents.js';
 
 /** Everything the report shows for one date (YYYY-MM-DD). */
 export async function reportData(date) {
@@ -21,7 +22,41 @@ export async function reportData(date) {
   return {
     date, sum: sum.data, classes: classes.data || [], missing: missing.data || [], submitted: submitted.data || [],
     school: (settings.data && settings.data.school_name) || SCHOOL_NAME,
+    parents: await parentsOf((classes.data || []).flatMap((c) => c.absent_list.map((s) => s.student_id)).filter(Boolean)),
   };
+}
+
+/** The parents' numbers (and gender, for the Urdu message) of these students; none if they cannot be read. */
+async function parentsOf(ids) {
+  if (!ids.length) return {};
+  const { data, error } = await db().from('students').select('id, parent_phone, gender').in('id', ids);
+  if (error) {
+    console.warn('[admin] parents’ numbers:', errText(error));
+    return {};
+  }
+  return Object.fromEntries((data || []).map((s) => [s.id, s]));
+}
+
+/** Absent students with a one-tap SMS / WhatsApp message to their parent. */
+function tellParents(d) {
+  const absent = d.classes.flatMap((c) => c.absent_list.map((s) => ({ ...s, cls: sectionName(c) })));
+  if (!absent.length) return null;
+  const withNumber = absent.filter((s) => (d.parents[s.student_id] || {}).parent_phone).length;
+  return [h('h3', { class: 'sec' }, icon('message'), `Tell parents: absent (${absent.length})`),
+    h('p', { class: 'help' }, `${withNumber} of ${absent.length} have a parent’s number. `,
+      'SMS or WhatsApp opens the message ready to send from your own phone, in English and Urdu (SMS needs a phone; WhatsApp works on a computer too). ',
+      'Numbers are added on the Students page or by teachers at the parent-teacher meeting.'),
+    table(['Class', 'Student', 'Parent’s cell no.', 'Message'], absent.map((s) => {
+      const p = d.parents[s.student_id] || {};
+      const text = p.parent_phone && absenceMessage({ school: d.school, student: s.full_name, classLabel: s.cls, date: d.date, gender: p.gender });
+      return h('tr', {},
+        h('td', {}, s.cls), h('td', {}, roll(s)),
+        h('td', {}, p.parent_phone || h('span', { class: 'muted' }, 'no number')),
+        h('td', {}, p.parent_phone && [
+          h('a', { class: 'msg', href: smsHref(p.parent_phone, text), 'aria-label': `SMS to the parent of ${s.full_name}` }, icon('message', 14), 'SMS'),
+          h('a', { class: 'msg wa', href: whatsappHref(p.parent_phone, text), target: '_blank', rel: 'noopener',
+            'aria-label': `WhatsApp to the parent of ${s.full_name}` }, icon('message', 14), 'WhatsApp')]));
+    }))];
 }
 
 const table = (head, rows) => h('div', { class: 'scroll' }, h('table', {},
@@ -87,6 +122,8 @@ export async function reportView(main) {
           h('td', {}, h('span', { class: 'pill' + (Number(c.submitted) < Number(c.scheduled) ? ' off' : '') }, `${c.submitted}/${c.scheduled}`)),
           h('td', { class: 'names' }, c.absent_list.map(roll).join(', ') || '—'))))
       : h('p', { class: 'muted' }, 'No sections in the active year yet.'),
+
+    tellParents(d),
 
     withBunks.length > 0 && [h('h3', { class: 'sec' }, icon('alert'), 'Left later periods'),
       table(['Class', 'Student', 'Missed periods'], withBunks.flatMap((c) => c.bunk_list.map((b) => h('tr', {},

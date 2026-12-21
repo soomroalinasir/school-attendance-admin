@@ -95,6 +95,7 @@ export const DEFS = {
       ['full_name', 'Name', 'text', { req: true, max: 100, ph: 'e.g. Atif Ali', hint: 'Full name as it should appear on the attendance list and marksheet.' }],
       ['gender', 'Gender', 'select:male,female,other', { hint: 'Optional.' }],
       ['dob', 'Date of birth', 'date', { hint: 'Optional.' }],
+      ['parent_phone', 'Parent’s cell no.', 'text', { max: 20, pattern: PHONE, patternMsg: 'Cell no. must be digits, e.g. 03001234567 or +923001234567.', ph: '03001234567', hint: 'Optional. For the “absent today” SMS / WhatsApp message on the Daily report. Teachers can also write it at the parent-teacher meeting.' }],
       ['is_active', 'Active', 'bool', { hint: 'Untick when the student leaves the school.' }]],
     help: 'Use “Import students” to add many at once from a CSV file. Then put each student in a class under “Enrollments”, so they appear on the teacher’s attendance list.' },
   enrollments: { title: 'Enrollments', one: 'enrollment', icon: 'clipboard', big: true,
@@ -135,10 +136,10 @@ export const DEFS = {
 };
 
 /** Pages that are not a plain table, by id (the menu and #links use these). */
-export const SPECIAL_VIEWS = ['report', 'results', 'fixtures', 'logins', 'import', 'timetable', 'settings', 'promotion', 'period_times', 'subject_allocation'];
+export const SPECIAL_VIEWS = ['report', 'results', 'fixtures', 'ptm', 'logins', 'import', 'timetable', 'settings', 'promotion', 'period_times', 'subject_allocation'];
 
 export const NAV = [
-  ['Daily', [['report', 'Daily report', 'fileText'], ['fixtures', 'Leave & fixtures', 'userX'], ['results', 'Results & marksheets', 'award']]],
+  ['Daily', [['report', 'Daily report', 'fileText'], ['fixtures', 'Leave & fixtures', 'userX'], ['results', 'Results & marksheets', 'award'], ['ptm', 'Parent-teacher meeting', 'message']]],
   ['Start of year', [['academic_years', 'Academic years', 'calendar'], ['classes', 'Classes', 'layers'], ['sections', 'Sections', 'grid'], ['subjects', 'Subjects', 'book'], ['timetable_slots', 'Periods', 'clock'], ['period_times', 'Period times by section', 'clock']]],
   ['People', [['teachers', 'Teachers', 'user'], ['logins', 'Logins', 'key'], ['students', 'Students', 'users'], ['import', 'Import students (CSV)', 'upload'], ['enrollments', 'Enrollments', 'clipboard'], ['subject_allocation', 'Subject allocation', 'layers']]],
   ['Timetable', [['teaching_assignments', 'Teaching assignments', 'link'], ['timetable', 'Weekly timetable', 'table'], ['class_teacher_assignments', 'Class teachers', 'star']]],
