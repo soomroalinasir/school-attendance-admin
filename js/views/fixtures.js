@@ -7,7 +7,8 @@ import { hhmm, prettyDate, todayYmd, ymdOf } from '../format.js';
 import { confirmBox, promptBox, toast } from '../ui.js';
 import { cache, db, errText, router, ui } from '../data.js';
 import { changedBy, fixturesBySection, teacherMessages } from '../fixture_groups.js';
-import { shortDate, smsHref, whatsappHref } from '../parents.js';
+import { shortDate } from '../parents.js';
+import { addNumberButton, messageButtons } from '../message_buttons.js';
 import { SCHOOL_NAME } from '../brand.js';
 import { downloadFixturesReport } from '../pdf.js';
 import { describeDbError, fieldProblem } from '../validation.js';
@@ -334,10 +335,7 @@ function tellTeachers(day) {
         return h('tr', {},
           h('td', {}, h('b', {}, t.name)),
           h('td', {}, t.fixtures.map((f) => `P${f.period_no} ${f.class_name} ${f.section_name}`).join(', ')),
-          h('td', {}, phone || h('span', { class: 'muted' }, 'no phone')),
-          h('td', {}, phone && [
-            h('a', { class: 'msg', href: smsHref(phone, t.text), 'aria-label': `SMS to ${t.name}` }, icon('message', 14), 'SMS'),
-            h('a', { class: 'msg wa', href: whatsappHref(phone, t.text), target: '_blank', rel: 'noopener', 'aria-label': `WhatsApp to ${t.name}` },
-              icon('message', 14), 'WhatsApp')]));
+          h('td', {}, phone || [h('span', { class: 'muted' }, 'no phone '), addNumberButton({ table: 'teachers', id: t.teacher_id, who: t.name })]),
+          h('td', {}, phone && messageButtons(phone, t.text, t.name)));
       }))))];
 }

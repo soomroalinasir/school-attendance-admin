@@ -6,7 +6,8 @@ import { kpi, toast } from '../ui.js';
 import { db, errText, router, ui } from '../data.js';
 import { downloadDailyReport } from '../pdf.js';
 import { SCHOOL_NAME } from '../brand.js';
-import { absenceMessage, smsHref, whatsappHref } from '../parents.js';
+import { absenceMessage } from '../parents.js';
+import { addNumberButton, messageButtons } from '../message_buttons.js';
 
 /** Everything the report shows for one date (YYYY-MM-DD). */
 export async function reportData(date) {
@@ -51,11 +52,9 @@ function tellParents(d) {
       const text = p.parent_phone && absenceMessage({ school: d.school, student: s.full_name, classLabel: s.cls, date: d.date, gender: p.gender });
       return h('tr', {},
         h('td', {}, s.cls), h('td', {}, roll(s)),
-        h('td', {}, p.parent_phone || h('span', { class: 'muted' }, 'no number')),
-        h('td', {}, p.parent_phone && [
-          h('a', { class: 'msg', href: smsHref(p.parent_phone, text), 'aria-label': `SMS to the parent of ${s.full_name}` }, icon('message', 14), 'SMS'),
-          h('a', { class: 'msg wa', href: whatsappHref(p.parent_phone, text), target: '_blank', rel: 'noopener',
-            'aria-label': `WhatsApp to the parent of ${s.full_name}` }, icon('message', 14), 'WhatsApp')]));
+        h('td', {}, p.parent_phone || [h('span', { class: 'muted' }, 'no number '),
+          addNumberButton({ table: 'students', id: s.student_id, who: `the parent of ${s.full_name}` })]),
+        h('td', {}, p.parent_phone && messageButtons(p.parent_phone, text, `the parent of ${s.full_name}`)));
     }))];
 }
 

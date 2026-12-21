@@ -10,8 +10,12 @@ export function whatsappNumber(phone) {
   if (d.startsWith('+')) return d.slice(1);
   if (d.startsWith('00')) return d.slice(2);
   if (d.startsWith('0')) return '92' + d.slice(1);
+  if (/^3\d{9}$/.test(d)) return '92' + d; // typed without the 0
   return d;
 }
+
+/** A phone or tablet (it can send SMS), not a computer. */
+export const isMobile = () => /Android|iPhone|iPad|iPod|Mobile/i.test(globalThis.navigator ? navigator.userAgent : '');
 
 export const smsHref = (phone, text) => `sms:${normalizePhone(phone)}?body=${encodeURIComponent(text)}`;
 export const whatsappHref = (phone, text) => `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(text)}`;
