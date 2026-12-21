@@ -133,6 +133,8 @@ h3.sec { margin:22px 0 8px; display:flex; gap:8px; align-items:center; font-size
 .pick-period { display:flex; gap:8px; align-items:center; font-size:14px; }
 .pick-period:has(input:disabled) { color:var(--muted); }
 tr.pe-row td { background:#fff8e1; }
+tbody.section-group + tbody.section-group tr.section-head td { border-top:2px solid var(--primary); }
+tr.section-head td { font-weight:700; color:var(--primary); background:var(--primary-soft); letter-spacing:.3px; }
 /* paging for big tables (students, enrollments) */
 .pager { display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:10px; flex-wrap:wrap; }
 /* type-to-search student field */

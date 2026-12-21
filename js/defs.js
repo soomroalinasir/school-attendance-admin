@@ -131,7 +131,7 @@ export const DEFS = {
       ['description', 'Description', 'text', { max: 200, ph: 'e.g. Eid ul-Fitr', hint: 'Shown to teachers on that day.' }],
       ['scope', 'Scope', 'select:school,section', { req: true, hint: '“school” = whole school; “section” = only one section.' }],
       ['section_id', 'Section (if scope = section)', 'fk:sections', { hint: 'Only when Scope is “section”.' }]],
-    help: 'Holidays are not counted as missing submissions and are excluded from reports.' },
+    help: 'Holidays are not counted as missing submissions and are excluded from reports. For a vacation, use “Add vacation (from – to)” to add every day at once.' },
 };
 
 /** Pages that are not a plain table, by id (the menu and #links use these). */

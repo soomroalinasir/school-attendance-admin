@@ -4,6 +4,7 @@
 import { h } from './dom.js';
 import { notMarked, num, prettyDate, roll, timeOf } from './format.js';
 import { LOGO_ASPECT, LOGO_URL, logoPng, MARK_ASPECT, MARK_URL, SCHOOL_NAME } from './brand.js';
+import { changedBy, fixturesBySection } from './fixture_groups.js';
 
 const JSPDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const AUTOTABLE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
@@ -140,6 +141,91 @@ export function buildDailyReport(JsPdf, d, mark = null) {
 export async function downloadDailyReport(d) {
   const [JsPdf, mark] = await Promise.all([loadJsPdf(), logoPng(MARK_URL, MARK_ASPECT)]);
   buildDailyReport(JsPdf, d, mark).save(`attendance-report-${d.date}.pdf`);
+}
+
+// ---- fixtures ---------------------------------------------------------------------------
+
+const PE_TEXT = 'Physical Activity (grounds)';
+
+/** Portrait A4: the teachers on leave, then the fixtures section by section (admin_fixtures answer). */
+export function buildFixturesReport(JsPdf, d, mark = null) {
+  const doc = new JsPdf({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+  const school = d.school || SCHOOL_NAME;
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const markHeight = 46;
+  const textX = mark ? 40 + markHeight * MARK_ASPECT + 12 : 40;
+
+  if (mark) doc.addImage(mark, 'PNG', 40, 26, markHeight * MARK_ASPECT, markHeight);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(...BLUE);
+  doc.text(school, textX, 44);
+  doc.setFontSize(12);
+  doc.setTextColor(40);
+  doc.text('Leave & fixtures: ' + prettyDate(d.date), textX, 62);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(110);
+  doc.text('Generated ' + new Date().toLocaleString('en-GB') + '.', textX, 76);
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(1.5);
+  doc.line(40, 84, W - 40, 84);
+
+  const table = (opts) => doc.autoTable({
+    theme: 'grid', margin: { left: 40, right: 40 },
+    headStyles: { fillColor: BLUE, textColor: 255, fontStyle: 'bold' },
+    styles: { fontSize: 9, cellPadding: 4, overflow: 'linebreak' },
+    ...opts,
+  });
+  const after = () => doc.lastAutoTable.finalY;
+  const heading = (text, y) => {
+    if (y > H - 80) {
+      doc.addPage();
+      y = 50;
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(40);
+    doc.text(text, 40, y);
+    return y + 6;
+  };
+  const periods = (ps) => ps.map((p) => `P${p}`).join(', ');
+
+  table({ startY: heading(`On leave (${d.leaves.length})`, 108),
+    head: [['Teacher', 'Leave', 'Reason']],
+    body: d.leaves.length
+      ? d.leaves.map((l) => [l.teacher_name, l.whole_day ? 'Whole day' : periods(l.periods), l.reason || DASH])
+      : [[{ content: 'Nobody is on leave on this day.', colSpan: 3 }]],
+    columnStyles: { 0: { fontStyle: 'bold', cellWidth: 150 }, 1: { cellWidth: 110 } } });
+
+  const groups = fixturesBySection(d.fixtures);
+  const body = groups.flatMap((g) => [
+    [{ content: `${g.label} (${g.fixtures.length})`, colSpan: 6,
+      styles: { fontStyle: 'bold', textColor: BLUE, fillColor: [236, 235, 253], lineWidth: { top: 1.5 }, lineColor: BLUE } }],
+    ...g.fixtures.map((f) => [`P${f.period_no} (${String(f.start_time).slice(0, 5)})`, `${f.class_name} ${f.section_name}`,
+      f.subject_name, f.absent_teacher, f.substitute || PE_TEXT,
+      [changedBy(f), f.attendance_taken && 'attendance taken'].filter(Boolean).join(', ') || DASH]),
+  ]);
+  table({ startY: heading(`Fixtures (${d.fixtures.length})`, after() + 24),
+    head: [['Period', 'Class', 'Subject', 'On leave', 'Substitute', 'Note']],
+    body: body.length ? body : [[{ content: 'No fixtures on this day.', colSpan: 6 }]],
+    columnStyles: { 0: { cellWidth: 62 }, 1: { cellWidth: 80 }, 4: { fontStyle: 'bold' } } });
+
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(130);
+    doc.text(`${school}  |  ${d.date}  |  page ${i} of ${pages}`, W / 2, H - 20, { align: 'center' });
+  }
+  return doc;
+}
+
+export async function downloadFixturesReport(d) {
+  const [JsPdf, mark] = await Promise.all([loadJsPdf(), logoPng(MARK_URL, MARK_ASPECT)]);
+  buildFixturesReport(JsPdf, d, mark).save(`fixtures-${d.date}.pdf`);
 }
 
 // ---- marksheets -------------------------------------------------------------------------

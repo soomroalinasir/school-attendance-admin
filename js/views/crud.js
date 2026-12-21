@@ -6,6 +6,7 @@ import { cap } from '../format.js';
 import { confirmBox, modal, toast } from '../ui.js';
 import { DEFS, nextStepBanner } from '../defs.js';
 import { describeDbError, fieldProblem } from '../validation.js';
+import { vacationButton } from './vacation.js';
 import {
   activeYear, cache, counts, db, errText, fetchPage, isBig, LABEL, lab, options, PAGE_SIZE, refreshCount, reload,
   router, searchStudents, studentLabel, ui,
@@ -205,6 +206,7 @@ export async function crudView(main, table) {
     h('option', { value: '' }, `All ${fcol[1].toLowerCase()}s`),
     options(fcol[2].slice(3)).map((o) => h('option', { value: o.id }, o.label))),
     h('div', { class: 'search' }, icon('search', 16), searchInput),
+    table === 'holidays' && vacationButton(),
     h('button', { class: 'primary', onclick: () => editDialog(table, null) }, icon('plus', 16), `Add ${def.one}`));
 
   fill(main, toolbar, def.help && h('p', { class: 'help' }, def.help), nextStepBanner(table), countLine, selbar,

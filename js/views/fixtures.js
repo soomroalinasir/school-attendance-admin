@@ -6,6 +6,8 @@ import { fill, h, icon, title } from '../dom.js';
 import { hhmm, prettyDate, todayYmd, ymdOf } from '../format.js';
 import { confirmBox, promptBox, toast } from '../ui.js';
 import { db, errText, router, ui } from '../data.js';
+import { changedBy, fixturesBySection } from '../fixture_groups.js';
+import { downloadFixturesReport } from '../pdf.js';
 import { describeDbError, fieldProblem } from '../validation.js';
 
 export const PHYSICAL_ACTIVITY = 'Physical Activity (grounds)';
@@ -253,10 +255,30 @@ export async function fixturesView(main) {
   };
 
   const pe = day.fixtures.filter((f) => !f.substitute_teacher_id).length;
+  const pdfBtn = h('button', { class: 'primary', onclick: async () => {
+    pdfBtn.disabled = true;
+    try {
+      await downloadFixturesReport(day);
+      toast('PDF downloaded.');
+    } catch (e) {
+      toast(errText(e), 'err');
+    } finally {
+      pdfBtn.disabled = false;
+    }
+  } }, icon('download', 16), 'Download PDF');
+  const row = (f) => h('tr', { class: f.substitute_teacher_id ? '' : 'pe-row' },
+    h('td', {}, h('b', {}, `P${f.period_no}`), h('div', { class: 'muted' }, hhmm(f.start_time))),
+    h('td', {}, `${f.class_name} ${f.section_name}`),
+    h('td', {}, f.subject_name),
+    h('td', {}, f.absent_teacher),
+    h('td', {}, substituteSelect(f, day), bestChoices(f)),
+    h('td', {},
+      changedBy(f) && h('span', { class: 'pill' }, changedBy(f)),
+      f.attendance_taken && h('span', { class: 'pill', style: 'margin-left:4px' }, 'attendance taken')));
   fill(main,
     h('div', { class: 'toolbar' }, title('Leave & fixtures', 'userX'),
       h('button', { 'aria-label': 'Previous day', onclick: () => step(-1) }, icon('chevronLeft', 16)), dateInput,
-      h('button', { 'aria-label': 'Next day', onclick: () => step(1) }, icon('chevronRight', 16))),
+      h('button', { 'aria-label': 'Next day', onclick: () => step(1) }, icon('chevronRight', 16)), pdfBtn),
     h('p', { class: 'help' }, prettyDate(day.date) + '. ',
       'Each period of a teacher on leave goes first to a teacher of that same class, then to a teacher of the same section, then to one of the other section of its group (Secondary ↔ Middle, Early Childhood ↔ Primary; never further). Within each step: the lowest load that day, then the fewest fixtures this week. The teacher must be free then; two classes in a row are fine, three never. ',
       `If nobody is free the class has ${PHYSICAL_ACTIVITY}. You can change any fixture below.`),
@@ -284,15 +306,9 @@ export async function fixturesView(main) {
     day.fixtures.length
       ? h('div', { class: 'scroll' }, h('table', {},
         h('thead', {}, h('tr', {}, ['Period', 'Class', 'Subject', 'On leave', 'Substitute', ''].map((x) => h('th', {}, x)))),
-        h('tbody', {}, day.fixtures.map((f) => h('tr', { class: f.substitute_teacher_id ? '' : 'pe-row' },
-          h('td', {}, h('b', {}, `P${f.period_no}`), h('div', { class: 'muted' }, hhmm(f.start_time))),
-          h('td', {}, `${f.class_name} ${f.section_name}`),
-          h('td', {}, f.subject_name),
-          h('td', {}, f.absent_teacher),
-          h('td', {}, substituteSelect(f, day), bestChoices(f)),
-          h('td', {},
-            f.assigned_by === 'admin' && h('span', { class: 'pill' }, 'changed by admin'),
-            f.attendance_taken && h('span', { class: 'pill', style: 'margin-left:4px' }, 'attendance taken')))))))
+        fixturesBySection(day.fixtures).map((g) => h('tbody', { class: 'section-group' },
+          h('tr', { class: 'section-head' }, h('td', { colspan: 6 }, `${g.label} (${g.fixtures.length})`)),
+          g.fixtures.map(row)))))
       : h('p', { class: 'muted' }, 'No fixtures on this day.'),
 
     h('p', { class: 'help' }, 'Best choices show (classes that day). Fixtures are shared out so the same teachers are not chosen again and again.'));

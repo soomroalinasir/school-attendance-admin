@@ -68,6 +68,19 @@ async function resetPassword(u) {
   }
 }
 
+/** An admin's name, shown where they changed something (e.g. a fixture). */
+async function setName(u) {
+  const name = await promptBox({ title: 'Admin’s name', label: 'Shown when this admin changes a fixture. Leave empty to show the sign-in.', value: u.display_name || '' });
+  if (name == null) return;
+  const { error } = await db().from('app_users').update({ display_name: name.trim() || null }).eq('id', u.id);
+  if (error) {
+    toast(describeDbError(error, 'app_users'), 'err');
+    return;
+  }
+  toast(name.trim() ? 'Name saved.' : 'Name removed.');
+  router.render();
+}
+
 async function toggleActive(u) {
   if (u.is_active && !await confirmBox({ title: 'Deactivate this login?', body: 'Their phone stops syncing until you activate it again.', ok: 'Deactivate' })) return;
   const { error } = await db().from('app_users').update({ is_active: !u.is_active }).eq('id', u.id);
@@ -96,13 +109,15 @@ export async function loginsView(main) {
     authError && h('p', { class: 'err' }, 'Could not list sign-ins: ' + authError),
     createLoginCard(),
     h('div', { class: 'scroll' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Sign-in', 'Role', 'Teacher', 'Status', 'Last sign-in', ''].map((x) => h('th', {}, x)))),
+      h('thead', {}, h('tr', {}, ['Sign-in', 'Role', 'Teacher / name', 'Status', 'Last sign-in', ''].map((x) => h('th', {}, x)))),
       h('tbody', {}, cache.app_users.map((u) => {
         const a = authMap.get(u.auth_user_id) || {};
         return h('tr', {},
           h('td', {}, a.email || a.phone || h('span', { class: 'muted' }, u.auth_user_id.slice(0, 8) + '…')),
           h('td', {}, u.role),
-          h('td', {}, u.teacher_id ? lab('teachers', u.teacher_id) : '—'),
+          h('td', {}, u.teacher_id ? lab('teachers', u.teacher_id)
+            : h('span', {}, u.display_name || h('span', { class: 'muted' }, 'no name'), ' ',
+              h('button', { class: 'link', 'aria-label': 'Set the admin’s name', onclick: () => setName(u) }, u.display_name ? 'Change' : 'Add name'))),
           h('td', {}, h('span', { class: 'pill' + (u.is_active ? '' : ' off') }, u.is_active ? 'active' : 'deactivated')),
           h('td', {}, a.last_sign_in_at ? new Date(a.last_sign_in_at).toLocaleString() : '—'),
           h('td', { class: 'row-actions' },

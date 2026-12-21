@@ -34,8 +34,8 @@ export const confirmBox = ({ title, body, ok = 'Delete', danger = true }) => mod
 ]).then((v) => v === true);
 
 /** Asks for one value. Resolves with the text, or null when cancelled. */
-export const promptBox = ({ title, label, type = 'text', ok = 'Save' }) => modal((close) => {
-  const input = h('input', { type, style: 'width:100%' });
+export const promptBox = ({ title, label, type = 'text', ok = 'Save', value = '' }) => modal((close) => {
+  const input = h('input', { type, style: 'width:100%', value });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') close(input.value); });
   return [h('h3', {}, title), h('label', { class: 'f' }, label), input,
     h('div', { class: 'dlg-actions' },
